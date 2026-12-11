@@ -1,0 +1,13 @@
+ownership,flow,TgC_per_yr,lo95,hi95,fire_to_harvest_ratio,subplots
+All,Carbon in trees killed by fire,30.11,28.53,31.94,1.14,154259
+All,Carbon that left burned sites,17.46,16.44,18.44,0.66,154259
+All,Carbon removed by harvest,26.44,24.69,28.37,,154259
+National Forest System,Carbon in trees killed by fire,24.0,22.51,25.46,9.32,90624
+National Forest System,Carbon that left burned sites,13.52,12.43,14.43,5.25,90624
+National Forest System,Carbon removed by harvest,2.58,2.32,2.88,,90624
+Other public,Carbon in trees killed by fire,3.02,2.44,3.54,0.66,30328
+Other public,Carbon that left burned sites,1.88,1.54,2.23,0.41,30328
+Other public,Carbon removed by harvest,4.6,3.83,5.44,,30328
+Private,Carbon in trees killed by fire,3.09,2.7,3.62,0.16,33307
+Private,Carbon that left burned sites,2.05,1.64,2.42,0.11,33307
+Private,Carbon removed by harvest,19.26,17.77,21.13,,33307

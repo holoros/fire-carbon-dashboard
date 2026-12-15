@@ -1,0 +1,4 @@
+quantity,estimate,lo95,hi95,n,events,fire_years
+cat_pts_per_decade,1.526,-2.593,4.965,17172,1563,2001 to 2025
+killed_share_pts_per_decade,1.948,-1.604,4.978,17172,1563,2001 to 2025
+low_pts_per_decade,-2.446,-4.743,-0.135,17172,1563,2001 to 2025

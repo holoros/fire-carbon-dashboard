@@ -36,6 +36,8 @@ section.card p.sub{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:8
 .two>*{min-width:0}
 @media(max-width:820px){.two{grid-template-columns:1fr}header h1{font-size:24px}section.card{padding:16px 14px 12px}}
 .chart{position:relative;min-height:260px}
+h3.ct{margin:10px 0 2px;font-size:15px;font-weight:700;color:var(--ink)}
+#sev-mix{min-height:0}
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{font:12px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill:var(--muted)}
 svg .axis path,svg .axis line{stroke:var(--axis)}
@@ -132,6 +134,20 @@ i.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:
 <p class="note">After year 9 of each fire, decay moves carbon from dead wood to carbon absent from sites, so the middle band after 2025 is growth forgone plus decayed fire-killed wood. Dotted lines show the 95% bootstrap interval for the empirical total. State projections with continued fire are not computed.</p>
 </section>
 
+<section class="card" id="sev-card">
+<h2>Most of the loss comes from the most severe fires</h2>
+<p class="sub">Burned subplots grouped by the share of pre-fire live tree carbon killed between visits: low (under 5%), medium (5 to 25%), high (25 to 75%), and catastrophic (over 75%). Loss per hectare is the doubly robust estimate against comparable unburned subplots, with 95% intervals.</p>
+<div class="two">
+<div><h3 class="ct">Total loss per hectare, by severity class</h3><div class="chart" id="sev-loss"></div></div>
+<div><h3 class="ct">Share of burned forest area and share of the loss</h3><div class="chart" id="sev-share"></div><div class="legend" id="sev-share-legend"></div></div>
+</div>
+<h3 class="ct" id="sev-mix-title">Severity mix by fire period</h3>
+<div class="controls"><label>Add a state <select id="sev-state"></select></label></div>
+<div class="chart" id="sev-mix"></div>
+<div class="legend" id="sev-legend"></div>
+<p class="note" id="sev-note"></p>
+</section>
+
 <div class="two">
 <section class="card" id="area-card">
 <h2>Forest burned each year</h2>
@@ -154,7 +170,7 @@ i.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:
 <li>12&nbsp;km rasters: <a href="rasters/total_carbon_loss_2025_12km.tif">total_carbon_loss_2025_12km.tif</a>, <a href="rasters/carbon_absent_from_sites_2025_12km.tif">carbon_absent_from_sites_2025_12km.tif</a>, <a href="rasters/dead_wood_on_site_2025_12km.tif">dead_wood_on_site_2025_12km.tif</a>, <a href="rasters/cumulative_burned_forest_fraction_1999_2024_12km.tif">cumulative_burned_forest_fraction_1999_2024_12km.tif</a>, <a href="rasters/forest_fraction_12km.tif">forest_fraction_12km.tif</a></li>
 <li>500&nbsp;m rasters: <a href="rasters/fire_count_2003_2025_500m.tif">fire_count_2003_2025_500m.tif</a>, <a href="rasters/last_fire_year_2003_2025_500m.tif">last_fire_year_2003_2025_500m.tif</a>, <a href="rasters/forest_fraction_500m.tif">forest_fraction_500m.tif</a> (19&nbsp;MB)</li>
 <li>Summaries by scale: <a href="data/grid_12km.csv">grid_12km.csv</a> (cells, with 95% intervals), <a href="data/states.csv">states.csv</a>, <a href="data/national_forests.csv">national_forests.csv</a>, <a href="data/ownership.csv">ownership.csv</a>, <a href="data/zone_totals.csv">zone_totals.csv</a></li>
-<li>Other tables behind this page: <a href="data/west_series.csv">west_series.csv</a>, <a href="data/state_series.csv">state_series.csv</a>, <a href="data/burned_area.csv">burned_area.csv</a>, <a href="data/fire_harvest.csv">fire_harvest.csv</a>, <a href="data/headline.csv">headline.csv</a></li>
+<li>Other tables behind this page: <a href="data/west_series.csv">west_series.csv</a>, <a href="data/state_series.csv">state_series.csv</a>, <a href="data/burned_area.csv">burned_area.csv</a>, <a href="data/fire_harvest.csv">fire_harvest.csv</a>, <a href="data/headline.csv">headline.csv</a>, <a href="data/severity_classes.csv">severity_classes.csv</a>, <a href="data/severity_period.csv">severity_period.csv</a>, <a href="data/severity_state.csv">severity_state.csv</a>, <a href="data/severity_trend.csv">severity_trend.csv</a>, <a href="data/severity_interval.csv">severity_interval.csv</a></li>
 <li>Public inputs: US Forest Service FIA database (<a href="https://apps.fs.usda.gov/fia/datamart/datamart.html">FIA DataMart</a>); fire perimeters from <a href="https://www.mtbs.gov/">Monitoring Trends in Burn Severity</a>; National Forest boundaries from the <a href="https://data.fs.usda.gov/geodata/edw/datasets.php">USDA Forest Service geodata clearinghouse</a>; forest ownership from Harris, Caputo, and Butler (2025), <a href="https://doi.org/10.2737/RDS-2025-0045">doi:10.2737/RDS-2025-0045</a></li>
 </ul>
 <p class="note" id="limits"></p>
@@ -172,7 +188,7 @@ const f0=d3.format(",.0f"),f1=d3.format(",.1f"),f2=d3.format(".2f");
 const num=d=>{const o={};for(const k in d){const v=d[k];o[k]=(v===""||isNaN(+v))?v:+v}return o};
 const tip=(box)=>{const t=d3.select(box).append("div").attr("class","tip");return{show(html,ev){const r=box.getBoundingClientRect();t.style("display","block").html(html);const w=t.node().offsetWidth,h=t.node().offsetHeight;let x=ev.clientX-r.left+12,y=ev.clientY-r.top+12;if(x+w>r.width)x=Math.max(0,ev.clientX-r.left-w-12);if(y+h>r.height+40)y=ev.clientY-r.top-h-12;t.style("left",x+"px").style("top",y+"px")},hide(){t.style("display","none")}}};
 const legend=(id,items)=>{const l=d3.select(id);l.selectAll("*").remove();items.forEach(d=>{const s=l.append("span");const i=s.append("i");if(d.line){i.attr("class",d.dash?"dash":"ln").style("border-top-color",d.c)}else i.style("background",d.c);s.append("b").style("font-weight","400").text(d.t)})};
-Promise.all([d3.csv("data/headline.csv",num),d3.csv("data/west_series.csv",num),d3.csv("data/state_series.csv",num),d3.csv("data/states.csv",num),d3.csv("data/burned_area.csv",num),d3.csv("data/fire_harvest.csv",num),d3.csv("data/grid_12km.csv",num),d3.json("data/states_outline.json"),d3.csv("data/national_forests.csv",num),d3.csv("data/ownership.csv",num),d3.csv("data/zone_totals.csv",num),d3.json("data/nf_outline.json")]).then(([H,W,SS,ST,BA,FH,G,OUT,NFU,OWT,ZT,NFO])=>{
+Promise.all([d3.csv("data/headline.csv",num),d3.csv("data/west_series.csv",num),d3.csv("data/state_series.csv",num),d3.csv("data/states.csv",num),d3.csv("data/burned_area.csv",num),d3.csv("data/fire_harvest.csv",num),d3.csv("data/grid_12km.csv",num),d3.json("data/states_outline.json"),d3.csv("data/national_forests.csv",num),d3.csv("data/ownership.csv",num),d3.csv("data/zone_totals.csv",num),d3.json("data/nf_outline.json"),d3.csv("data/severity_classes.csv",num),d3.csv("data/severity_period.csv",num),d3.csv("data/severity_state.csv",num),d3.csv("data/severity_trend.csv",num),d3.csv("data/severity_interval.csv",num)]).then(([H,W,SS,ST,BA,FH,G,OUT,NFU,OWT,ZT,NFO,SVC,SVP,SVS,SVT,SVI])=>{
 const h=H[0];let sel="West";
 d3.select("#lead").text(`By 2025, wildfires since 1999 had left western US forests ${f0(h.CUM_LIVE)} Tg C short of comparable unburned forest (95% interval ${f0(h.CUM_LIVE_lo)} to ${f0(h.CUM_LIVE_hi)}). Simulated combustion, the part that fire-year accounting counts, was ${f0(h.CUM_COMB_SH)}% of that total, and subplots measured again ${f0(h.T3_TSF)} years after fire showed no detectable recovery.`);
 const K=[{v:f0(h.CUM_LIVE)+" Tg C",i:`95% interval ${f0(h.CUM_LIVE_lo)} to ${f0(h.CUM_LIVE_hi)}; other area and recovery assumptions ${f0(h.ALT_LO)} to ${f0(h.ALT_HI_SEV)}`,l:`Total live tree carbon loss in 2025 from ${f1(h.CUM_AREA)} Mha of forest burned since 1999`},
@@ -356,8 +372,56 @@ g.append("rect").attr("width",x1.bandwidth()).attr("y",d=>y(d.TgC_per_yr)).attr(
 .on("mousemove",(e,d)=>htip.show(`<b>${d.ownership==="All"?"All ownerships":d.ownership}</b><br>${d.flow}: ${f1(d.TgC_per_yr)} Tg C yr⁻¹ (${f1(d.lo95)} to ${f1(d.hi95)})${d.fire_to_harvest_ratio!==""?`<br>${f2(d.fire_to_harvest_ratio)} times harvest`:""}<br>${f0(d.subplots)} subplots`,e)).on("mouseleave",()=>htip.hide());
 g.append("line").attr("x1",x1.bandwidth()/2).attr("x2",x1.bandwidth()/2).attr("y1",d=>y(d.lo95)).attr("y2",d=>y(d.hi95)).attr("stroke",css("--ink")).attr("stroke-width",1.3);
 g.filter(d=>d.fire_to_harvest_ratio!=="").append("text").attr("x",x1.bandwidth()/2).attr("y",d=>y(d.hi95)-5).attr("text-anchor","middle").style("font-weight",700).style("fill",css("--ink")).text(d=>(d.fire_to_harvest_ratio>=3?f0(d.fire_to_harvest_ratio):d3.format(".1f")(d.fire_to_harvest_ratio))+"\u00d7")}
+const SVK=["Low","Medium","High","Catastrophic"],SVCOL={"Low":"#fee391","Medium":"#fe9929","High":"#d95f0e","Catastrophic":"#7e1f1c"},SVDARK={"Low":1,"Medium":1,"High":0,"Catastrophic":0};
+const svTip=tip(document.getElementById("sev-card"));
+const pctf=v=>v>=10?f0(v):f1(v);
+function svFrame(box,hgt,m,ariaLabel){const w=box.clientWidth||500;d3.select(box).selectAll("svg").remove();return{w,svg:d3.select(box).append("svg").attr("viewBox",`0 0 ${w} ${hgt}`).attr("role","img").attr("aria-label",ariaLabel)}}
+function drawSevLoss(){const box=document.getElementById("sev-loss"),hgt=270,m={t:12,r:10,b:46,l:48},R=SVC.filter(d=>d.class!=="All burned"),AB=SVC.find(d=>d.class==="All burned");const{w,svg}=svFrame(box,hgt,m,"Total live tree carbon loss per hectare by fire severity class, with 95% intervals");
+const x=d3.scaleBand().domain(SVK).range([m.l,w-m.r]).padding(.2),lo=d3.min(R,d=>d.loss_lo),hi=d3.max(R,d=>d.loss_hi),y=d3.scaleLinear().domain([Math.min(0,lo*1.15),hi*1.05]).nice().range([hgt-m.b,m.t]);
+svg.append("g").attr("class","grid").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)).tickFormat(""));
+svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5));
+svg.append("text").attr("transform",`translate(12,${(hgt-m.b+m.t)/2}) rotate(-90)`).attr("text-anchor","middle").style("font-weight",700).text("Mg C per hectare");
+if(AB){svg.append("line").attr("x1",m.l).attr("x2",w-m.r).attr("y1",y(AB.loss)).attr("y2",y(AB.loss)).attr("stroke",css("--ink")).attr("stroke-dasharray","5 4").attr("stroke-width",1.2);svg.append("text").attr("x",m.l+4).attr("y",y(AB.loss)-5).style("font-weight",700).style("fill",css("--ink")).text(w<520?`All burned ${f1(AB.loss)}`:`All burned ${f1(AB.loss)} (${f1(AB.loss_lo)} to ${f1(AB.loss_hi)})`)}
+svg.selectAll("rect.b").data(R).join("rect").attr("class","b").attr("x",d=>x(d.class)).attr("width",x.bandwidth()).attr("y",d=>d.loss>=0?y(d.loss):y(0)).attr("height",d=>Math.abs(y(d.loss)-y(0))).attr("fill",d=>SVCOL[d.class]).attr("stroke",css("--ink")).attr("stroke-width",.6)
+.on("mousemove",(e,d)=>svTip.show(`<b>${d.class}</b> (${d.killed_pct}% killed)<br>${f1(d.loss)} Mg C ha⁻¹ (${f1(d.loss_lo)} to ${f1(d.loss_hi)})<br>${f0(d.n_loss)} burned subplots`+(SVI.find(z=>z.class===d.class)?`<br>Carbon in killed trees ${d3.format(".2f")(SVI.find(z=>z.class===d.class).ck_yr)} Mg C ha⁻¹ yr⁻¹ over a ${f1(SVI.find(z=>z.class===d.class).interval_mean)} year interval`:""),e)).on("mouseleave",()=>svTip.hide());
+svg.selectAll("line.e").data(R).join("line").attr("class","e").attr("x1",d=>x(d.class)+x.bandwidth()/2).attr("x2",d=>x(d.class)+x.bandwidth()/2).attr("y1",d=>y(d.loss_lo)).attr("y2",d=>y(d.loss_hi)).attr("stroke",css("--ink")).attr("stroke-width",1.3);
+svg.append("line").attr("x1",m.l).attr("x2",w-m.r).attr("y1",y(0)).attr("y2",y(0)).attr("stroke",css("--axis"));
+const lab=svg.append("g").attr("transform",`translate(0,${hgt-m.b+14})`);
+lab.selectAll("text.k").data(R).join("text").attr("class","k").attr("x",d=>x(d.class)+x.bandwidth()/2).attr("text-anchor","middle").style("fill",css("--ink")).style("font-weight",700).text(d=>d.class);
+lab.selectAll("text.n").data(R).join("text").attr("class","n").attr("x",d=>x(d.class)+x.bandwidth()/2).attr("y",15).attr("text-anchor","middle").text(d=>"n = "+f0(d.n_loss))}
+function drawSevShare(){const box=document.getElementById("sev-share"),hgt=270,m={t:12,r:10,b:46,l:48},R=SVC.filter(d=>d.class!=="All burned");const{w,svg}=svFrame(box,hgt,m,"Share of burned forest area and share of total loss by fire severity class, with 95% intervals");
+const x0=d3.scaleBand().domain(SVK).range([m.l,w-m.r]).padding(.2),x1=d3.scaleBand().domain(["a","l"]).range([0,x0.bandwidth()]).padding(.06),y=d3.scaleLinear().domain([Math.min(0,d3.min(R,d=>d.loss_share_lo)*1.3),d3.max(R,d=>Math.max(d.area_pct_hi,d.loss_share_hi))*1.05]).nice().range([hgt-m.b,m.t]);
+svg.append("g").attr("class","grid").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)).tickFormat(""));
+svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5));
+svg.append("text").attr("transform",`translate(12,${(hgt-m.b+m.t)/2}) rotate(-90)`).attr("text-anchor","middle").style("font-weight",700).text("Percent");
+const bars=[];R.forEach(d=>{bars.push({c:d.class,k:"a",v:d.area_pct,lo:d.area_pct_lo,hi:d.area_pct_hi,t:"Share of burned forest area"});bars.push({c:d.class,k:"l",v:d.loss_share_pct,lo:d.loss_share_lo,hi:d.loss_share_hi,t:"Share of total loss"})});
+const fillk=k=>k==="a"?"#9ecae1":"#7e1f1c";
+const g=svg.selectAll("g.s").data(bars).join("g").attr("class","s").attr("transform",d=>`translate(${x0(d.c)+x1(d.k)},0)`);
+g.append("rect").attr("width",x1.bandwidth()).attr("y",d=>d.v>=0?y(d.v):y(0)).attr("height",d=>Math.abs(y(d.v)-y(0))).attr("fill",d=>fillk(d.k)).attr("stroke",css("--ink")).attr("stroke-width",.6)
+.on("mousemove",(e,d)=>svTip.show(`<b>${d.c}</b><br>${d.t}: ${pctf(d.v)}% (${pctf(d.lo)} to ${pctf(d.hi)})`,e)).on("mouseleave",()=>svTip.hide());
+g.append("line").attr("x1",x1.bandwidth()/2).attr("x2",x1.bandwidth()/2).attr("y1",d=>y(d.lo)).attr("y2",d=>y(d.hi)).attr("stroke",css("--ink")).attr("stroke-width",1.3);
+g.append("text").attr("x",x1.bandwidth()/2).attr("y",d=>y(Math.max(d.hi,d.v))-4).attr("text-anchor","middle").style("font-weight",700).style("fill",css("--ink")).text(d=>pctf(d.v));
+svg.append("line").attr("x1",m.l).attr("x2",w-m.r).attr("y1",y(0)).attr("y2",y(0)).attr("stroke",css("--axis"));
+svg.append("g").attr("class","axis").attr("transform",`translate(0,${hgt-m.b+0})`).selectAll("text").data(SVK).join("text").attr("x",d=>x0(d)+x0.bandwidth()/2).attr("y",16).attr("text-anchor","middle").style("fill",css("--ink")).style("font-weight",700).text(d=>d);
+legend("#sev-share-legend",[{c:"#9ecae1",t:"Share of burned forest area"},{c:"#7e1f1c",t:"Share of total loss"}])}
+function sevRows(){const r=[];const W0=SVC.filter(d=>d.class!=="All burned");r.push({lab:"All fire years",sub:"11 states",v:W0.map(d=>({c:d.class,p:d.area_pct,lo:d.area_pct_lo,hi:d.area_pct_hi})),basis:"area"});
+["1999 to 2007","2008 to 2016","2017 to 2024"].forEach(per=>{const q=SVP.filter(d=>d.period===per);if(q.length)r.push({lab:per,sub:f1(q[0].burned_forest_Mha)+" Mha",v:SVK.map(k=>{const d=q.find(z=>z.class===k);return{c:k,p:d.area_pct,lo:d.lo95,hi:d.hi95}}),basis:"area"})});
+const sv=d3.select("#sev-state").property("value");if(sv&&sv!=="none"){const q=SVS.filter(d=>d.ST===sv);if(q.length)r.push({lab:sv,sub:"n = "+f0(q[0].n_state)+" subplots",v:SVK.map(k=>{const d=q.find(z=>z.class===k);return{c:k,p:d.subplot_pct,lo:d.lo95,hi:d.hi95}}),basis:"subplots"})}
+return r}
+function drawSevMix(){const box=document.getElementById("sev-mix"),rows=sevRows(),rh=34,m={t:6,r:10,b:6,l:128},hgt=m.t+m.b+rows.length*rh,w=box.clientWidth||500;d3.select(box).selectAll("svg").remove();d3.select(box).style("min-height",hgt+"px");
+const svg=d3.select(box).append("svg").attr("viewBox",`0 0 ${w} ${hgt}`).attr("role","img").attr("aria-label","Severity class mix of burned forest by fire period and for a selected state");
+const x=d3.scaleLinear().domain([0,100]).range([m.l,w-m.r]);
+rows.forEach((r,i)=>{const gy=m.t+i*rh;svg.append("text").attr("x",m.l-8).attr("y",gy+rh/2-1).attr("text-anchor","end").style("fill",css("--ink")).style("font-weight",700).text(r.lab);svg.append("text").attr("x",m.l-8).attr("y",gy+rh/2+12).attr("text-anchor","end").style("font-size","11px").text(r.sub);
+let acc=0;r.v.forEach(d=>{const x0=x(acc),wd=x(acc+d.p)-x(acc);acc+=d.p;svg.append("rect").attr("x",x0).attr("y",gy+5).attr("width",Math.max(0,wd)).attr("height",rh-10).attr("fill",SVCOL[d.c]).attr("stroke",css("--halo")).attr("stroke-width",1)
+.on("mousemove",e=>svTip.show(`<b>${r.lab}: ${d.c}</b><br>${pctf(d.p)}% of burned ${r.basis==="area"?"forest area":"subplots"} (${pctf(d.lo)} to ${pctf(d.hi)})`,e)).on("mouseleave",()=>svTip.hide());
+if(wd>34)svg.append("text").attr("x",x0+wd/2).attr("y",gy+rh/2+4).attr("text-anchor","middle").style("font-weight",700).style("fill",SVDARK[d.c]?"#16191d":"#ffffff").style("pointer-events","none").text(pctf(d.p))})});
+legend("#sev-legend",SVK.map(k=>({c:SVCOL[k],t:k+" ("+SVC.find(d=>d.class===k).killed_pct.toString().replace("Under ","under ").replace("Over ","over ")+"% killed)"})))}
+function sevNote(){const T=Object.fromEntries(SVT.map(d=>[d.quantity,d])),c=T.cat_pts_per_decade,AB=SVC.find(d=>d.class==="All burned"),IA=SVI.find(d=>d.class==="All burned");
+d3.select("#sev-note").text(`Intervals are 95% intervals. Classes cover ${f0(d3.sum(SVC.filter(d=>d.class!=="All burned"),d=>d.n_loss))} of the ${f0(AB.n_loss)} burned subplots with a modeled loss; the rest had no pre-fire live tree carbon and no class, so the all burned estimate is not the area-weighted mean of the class estimates. Low-severity subplots held slightly more live tree carbon than comparable unburned subplots, which gives a negative loss. Period bars are shares of burned forest area; the state bar is the share of that state's burned subplots. The catastrophic share rose ${f1(c.estimate)} percentage points per decade (95% interval ${f1(c.lo95)} to ${f1(c.hi95)}) across fire years ${c.fire_years}, which is not distinguishable from no trend. Total loss is a stock difference at the second visit, a mean ${f1(IA.tsf_mean)} years after fire. Visits were ${f1(IA.interval_mean)} years apart on average (SD ${f1(IA.interval_sd)}) in every class, and carbon in killed trees averaged ${f1(IA.ck_yr)} Mg C ha⁻¹ yr⁻¹ (${f1(IA.ck_yr_lo)} to ${f1(IA.ck_yr_hi)}).`)}
+function drawSev(){drawSevLoss();drawSevShare();drawSevMix();sevNote()}
+d3.select("#sev-state").selectAll("option").data(["none"].concat([...new Set(SVS.map(d=>d.ST))].sort())).join("option").attr("value",d=>d).text(d=>d==="none"?"None":d);d3.select("#sev-state").on("change",drawSevMix);
 function setSel(s){sel=s;if(S.unit&&NFI[S.unit]&&s!=="West"&&NFI[S.unit].state!==s)S.unit=0;sync();drawMap();drawTable();renderPin();drawSeries()}
-function all(){drawMap();drawTable();renderPin();drawSeries();drawArea();drawHarvest()}
+function all(){drawMap();drawTable();renderPin();drawSeries();drawSev();drawArea();drawHarvest()}
 d3.select("#build").text(h.BUILD_DATE?"Data built "+h.BUILD_DATE+".":"");d3.select("#cite").text("Cite as: Weiskittel A, Woodall CW, Daigneault A. Wildfire carbon losses in western US forests persist for more than a decade after fire: analysis code and aggregated results. Zenodo. doi:10.5281/zenodo.24281093.");
 readHash();sync();all();let to;window.addEventListener("resize",()=>{clearTimeout(to);to=setTimeout(all,150)});window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",all);window.addEventListener("hashchange",()=>{readHash();sync(true);all()});
 }).catch(e=>{d3.select("#lead").attr("class","err").text("The data tables could not be loaded ("+e.message+"). This page needs to be served over http, for example from GitHub Pages.")});
